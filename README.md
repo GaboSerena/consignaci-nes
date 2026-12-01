@@ -1,5 +1,7 @@
 # Consignación — panel de captación (Ansar Automotriz)
 
+Sin wrangler.toml a propósito: la base y las variables se configuran en el panel de Cloudflare.
+
 Sitio estático (`public/`) + API en Pages Functions (`functions/api`) + base de datos D1.
 Acceso protegido con Cloudflare Access (solo tu correo).
 
@@ -36,7 +38,8 @@ Sin los pasos 4 y 5 la API responde 401: tus datos nunca quedan abiertos.
 ## Desarrollo local
 ```
 npm i
-npx wrangler d1 execute consignacion --local --file=schema.sql
 echo 'DEV_BYPASS="1"' > .dev.vars
-npx wrangler pages dev
+npx wrangler pages dev public --d1 DB=consignacion
+# en otra terminal, la primera vez:
+npx wrangler d1 execute consignacion --local --file=schema.sql
 ```
