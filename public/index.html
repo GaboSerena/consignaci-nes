@@ -401,7 +401,7 @@ function leadCard(l){
   return h("div",{class:"card",tabindex:"0",onclick:()=>openLead(l),onkeydown:e=>{if(e.key==="Enter")openLead(l)}},
     h("div",{style:"min-width:0"},h("div",{class:"who"},l.nombre||l.telefono||"Sin nombre"),h("div",{class:"car"},car||"Vehículo sin datos")),
     h("div",{class:"side"},h("span",{class:"chip s"+i},STAGES[i][1]),st!=null&&st>=params.diasStock?h("span",{class:"chip bad"},st+" d en stock"):cu===null?null:h("span",{class:"chip "+(cu?"ok":"rev")},cu?"Cumple":"Revisar")),
-    h("div",{class:"meta"},h("span",null,l.canal||"—"),h("span",{class:"num"},dTot+" d en total · "+dEt+" d sin cambios"),n?h("span",null,n+(n===1?" llamada":" llamadas")):null,prox,next?h("span",{style:"margin-left:auto"},next):null));
+    h("div",{class:"meta"},i<4?h("span",{class:"chip",title:"Probabilidad de consignar según tus resultados"},p0(modelo().p[i])+" de consignar"):null,h("span",null,l.canal||"—"),h("span",{class:"num"},dTot+" d en total · "+dEt+" d sin cambios"),n?h("span",null,n+(n===1?" llamada":" llamadas")):null,prox,next?h("span",{style:"margin-left:auto"},next):null));
 }
 
 function vHoy(){
@@ -445,6 +445,110 @@ function vContactos(){
   return[h("div",{class:"section"},fl,h("div",{class:"toolbar"},search,cs),listBox)];
 }
 
+/* ---------- Posibilidades y proyecciones ---------- */
+const DEF_P=[.05,.15,.35,.6];
+function modelo(){
+  const P=params,p=[];let propia=true;
+  for(let s=0;s<4;s++){
+    const r=leads.filter(l=>maxStage(l)>=s&&(maxStage(l)>=4||l.estado==="descartado"));
+    const w=r.filter(l=>maxStage(l)>=4).length;
+    if(r.length>=15)p.push(w/r.length);else{p.push(DEF_P[s]);propia=false}
+  }
+  const calls=leads.reduce((a,l)=>a+(l.intentos||[]).length,0);
+  const cpl=leads.length>=10&&calls?calls/leads.length:2;
+  const cons=leads.filter(l=>l.consignadoEn);
+  const fpc=cons.length>=5?leads.filter(l=>l.fisicoEn).length/cons.length:.85;
+  const cerrados=cons.filter(l=>l.estado==="vendido"||l.estado==="descartado");
+  const vpc=cerrados.length>=5?cons.filter(l=>l.estado==="vendido").length/cerrados.length:.6;
+  return{p,propia,cpl,fpc,vpc,datos:{calls,leads:leads.length,cons:cons.length,cerrados:cerrados.length}};
+}
+const probLead=(l,M)=>{const i=SI[l.estado];return i<4?M.p[i]:i<7?1:0};
+const p0=x=>Math.round(x*100)+"%";
+const dec=x=>(Math.round(x*10)/10).toString().replace(".",",");
+function habilesRestantes(){const d=new Date(),mo=d.getMonth();let n=0;d.setDate(d.getDate()+1);while(d.getMonth()===mo){const w=d.getDay();if(w&&w!==6)n++;d.setDate(d.getDate()+1)}return n}
+function llamadasMes(m){let n=0;for(const l of leads)for(const x of(l.intentos||[]))if(inMes(x.t,m))n++;return n}
+let simLl=null;
+
+function vProyeccion(m,c){
+  const P=params,M=modelo(),t=todayISO();
+  const activos=leads.filter(l=>SI[l.estado]<4);
+  const cartera=activos.reduce((a,l)=>a+probLead(l,M),0);
+  const hab=habilesHasta(m),rest=habilesRestantes();
+  const ritmo=hab?llamadasMes(m)/hab:0;
+  if(simLl==null)simLl=Math.max(1,Math.round(ritmo||P.metaDiaria*M.cpl));
+  const box=h("div");
+  const inp=h("input",{id:"sim_ll",type:"number",min:"0",max:"200",inputmode:"numeric",value:simLl,style:"max-width:110px",oninput:e=>{simLl=Math.max(0,Number(e.target.value)||0);draw()}});
+  const out=h("div",{class:"section",style:"margin:0"});
+  function draw(){
+    const nuevos=simLl/M.cpl*rest, futuros=nuevos*M.p[0];
+    const proyCons=c.cons.length+cartera+futuros;
+    const pendFis=c.cons.filter(l=>!l.fisicoEn).length;
+    const proyFis=c.fis.length+(pendFis+cartera+futuros)*M.fpc;
+    const bono=Math.round(proyFis)>=P.minFisicos?Math.round(proyFis)*P.bonoFisico:0;
+    const ingProy=c.ing.total-c.ing.fis+bono;
+    const faltan=P.meta-c.cons.length-cartera;
+    const necesarias=faltan<=0?0:faltan/M.p[0]*M.cpl/Math.max(1,rest);
+    const pc=Math.min(100,proyCons/P.meta*100);
+    out.replaceChildren(
+      h("div",{class:"kpis",style:"margin-top:0"},
+        h("div",{class:"kpi"},h("span",{class:"eyebrow"},"Consignados al cierre"),h("b",null,"≈ "+Math.round(proyCons)),h("div",{class:"bar"+(pc>=100?" good":"")},h("i",{style:"width:"+pc+"%"})),h("small",null,proyCons>=P.meta?"Llegarías a la meta de "+P.meta:"Quedarías "+Math.ceil(P.meta-proyCons)+" bajo la meta")),
+        h("div",{class:"kpi"},h("span",{class:"eyebrow"},"Físicos al cierre"),h("b",null,"≈ "+Math.round(proyFis)),h("small",null,Math.round(proyFis)>=P.minFisicos?"Bono activo: "+clp(bono):"Bajo el mínimo de "+P.minFisicos)),
+        h("div",{class:"kpi"},h("span",{class:"eyebrow"},"Ingreso proyectado"),h("b",null,clp(ingProy)),h("small",null,"sin contar ventas futuras")),
+        h("div",{class:"kpi"},h("span",{class:"eyebrow"},"Llamadas/día para la meta"),h("b",null,faltan<=0?"✓":Math.ceil(necesarias)),h("small",null,faltan<=0?"Tu cartera ya alcanza":"en "+rest+" días hábiles"))),
+      h("p",{class:"note"},"Cálculo: "+c.cons.length+" ya consignados + "+dec(cartera)+" esperados de tus "+activos.length+" contactos activos + "+dec(futuros)+" de "+Math.round(nuevos)+" contactos nuevos que harías con "+simLl+" llamadas al día en "+rest+" días hábiles."));
+  }
+  draw();
+  return h("div",{class:"section"},h("h2",null,"Proyección del mes"),
+    h("div",{class:"panel section",style:"margin:0;gap:12px"},
+      h("div",{class:"row"},h("label",{class:"check",for:"sim_ll"},"Si hago"),inp,h("span",null,"llamadas por día…"),h("span",{class:"note"},"(tu ritmo actual: "+dec(ritmo)+")")),
+      out));
+}
+
+function vPosibilidades(){
+  const M=modelo();
+  const rows=STAGES.slice(0,4).map((s,i)=>h("tr",null,h("td",null,s[1]),h("td",{class:"r"},p0(M.p[i])),h("td",{class:"r"},leads.filter(l=>l.estado===s[0]).length)));
+  const top=leads.filter(l=>SI[l.estado]<4).sort((a,b)=>probLead(b,M)-probLead(a,M)||lastChange(b).localeCompare(lastChange(a))).slice(0,5);
+  return h("div",{class:"section"},h("h2",null,"Posibilidades de éxito"),
+    h("div",{class:"panel section",style:"margin:0"},
+      h("div",{class:"tablewrap"},h("table",null,h("thead",null,h("tr",null,h("th",null,"Si el dueño está en…"),h("th",{class:"r"},"Prob. de consignar"),h("th",{class:"r"},"Hoy tienes"))),h("tbody",null,rows))),
+      h("div",{class:"grid2"},
+        h("div",{class:"kpi"},h("span",{class:"eyebrow"},"Llamadas por contacto"),h("b",null,dec(M.cpl)),h("small",null,"≈ "+Math.round(M.cpl/M.p[0])+" llamadas por consignado")),
+        h("div",{class:"kpi"},h("span",{class:"eyebrow"},"Consignados que se venden"),h("b",null,p0(M.vpc)),h("small",null,p0(M.fpc)+" llega físico a la automotora"))),
+      h("p",{class:"note"},M.propia&&M.datos.cons>=5?"Calculado con tus propios resultados.":"Aún hay pocos datos: se usan estimaciones iniciales ("+M.datos.leads+" contactos, "+M.datos.cons+" consignados registrados). Se reemplazan solas por tus números a medida que cierras casos.")),
+    top.length?h("div",{class:"section",style:"margin:0"},h("h3",null,"Contactos con más posibilidades"),h("div",{class:"list"},top.map(leadCard))):null);
+}
+
+function vPlata(m,c){
+  const P=params,M=modelo();
+  const stock=leads.filter(enStock),valor=stock.reduce((a,l)=>a+(+l.precio||0),0),conPrecio=stock.filter(l=>+l.precio).length;
+  const potVenta=stock.length*P.comConsVendido,espVenta=potVenta*M.vpc;
+  const activos=leads.filter(l=>SI[l.estado]<4),cartera=activos.reduce((a,l)=>a+probLead(l,M),0);
+  const valCartera=cartera*(P.comConsVendido*M.vpc+P.bonoFisico*M.fpc);
+  const pendFis=leads.filter(l=>l.estado==="consignado").length;
+  const kpi=(e,b,s)=>h("div",{class:"kpi"},h("span",{class:"eyebrow"},e),h("b",null,b),s?h("small",null,s):null);
+  // comparación con mes anterior
+  const [y,mo]=m.split("-").map(Number),pm=mo===1?(y-1)+"-12":y+"-"+pad(mo-1),c2=calc(pm);
+  const resp=(cc)=>cc.contactos.length?cc.contactos.filter(respondio).length/cc.contactos.length:null;
+  const filas=[["Contactos nuevos",c.contactos.length,c2.contactos.length],["Llamadas",llamadasMes(m),llamadasMes(pm)],["Tasa de respuesta",resp(c),resp(c2),"%"],["Consignados",c.cons.length,c2.cons.length],["Físicos",c.fis.length,c2.fis.length],["Consignados vendidos",c.vend.length,c2.vend.length],["Ventas propias",c.ventasPropias,c2.ventasPropias],["Ingreso",c.ing.total,c2.ing.total,"$"]];
+  const fmt=(v,k)=>v==null?"—":k==="%"?p0(v):k==="$"?clp(v):v;
+  const delta=(a,b,k)=>{if(a==null||b==null)return"—";const d=a-b;if(!d)return"=";const s=d>0?"▲ ":"▼ ";return h("span",{style:"color:var("+(d>0?"--good":"--bad")+")"},s+(k==="%"?Math.abs(Math.round(d*100))+" pts":k==="$"?clp(Math.abs(d)):Math.abs(d)))};
+  const enCurso=m===todayISO().slice(0,7);
+  return[
+    h("div",{class:"section"},h("h2",null,"Plata en juego"),
+      h("div",{class:"kpis",style:"margin-top:0"},
+        kpi("Si se vende tu stock",clp(potVenta),stock.length+" autos × "+clp(P.comConsVendido)),
+        kpi("Esperado del stock",clp(espVenta),"según tu "+p0(M.vpc)+" de venta"),
+        kpi("Valor de tu cartera",clp(valCartera),dec(cartera)+" consignados esperados de "+activos.length+" activos"),
+        kpi("Valor del stock",clp(valor),conPrecio?"precio promedio "+clp(valor/conPrecio):"sin precios cargados")),
+      pendFis?h("p",{class:"note"},pendFis+(pendFis===1?" auto consignado aún no llega":" autos consignados aún no llegan")+" a la automotora. Traerlos suma al bono de físicos (mínimo "+P.minFisicos+")."):null),
+    h("div",{class:"section"},h("h2",null,"Comparación con el mes anterior"),
+      h("div",{class:"panel"},h("div",{class:"tablewrap"},h("table",null,
+        h("thead",null,h("tr",null,h("th",null,""),h("th",{class:"r"},enCurso?"Este mes (a la fecha)":"Este mes"),h("th",{class:"r"},"Mes anterior"),h("th",{class:"r"},"Cambio"))),
+        h("tbody",null,filas.map(([n,a,b,k])=>h("tr",null,h("td",null,n),h("td",{class:"r"},fmt(a,k)),h("td",{class:"r"},fmt(b,k)),h("td",{class:"r"},delta(a,b,k))))))),
+        enCurso?h("p",{class:"note"},"El mes en curso aún no termina: compara el ritmo, no solo el total."):null))
+  ];
+}
+
 function vStats(){
   const m=mesSel(),c=calc(m),P=params,t=todayISO();
   const nC=c.contactos.length;
@@ -484,6 +588,9 @@ function vStats(){
   const motivos={};for(const l of descart){const k=(l.motivo||"Sin motivo").trim();motivos[k]=(motivos[k]||0)+1}
   const kpi=(e,b,s)=>h("div",{class:"kpi"},h("span",{class:"eyebrow"},e),h("b",null,b),s?h("small",null,s):null);
   return[
+    m===t.slice(0,7)?vProyeccion(m,c):null,
+    vPosibilidades(),
+    ...vPlata(m,c),
     h("h2",{style:"margin-bottom:10px"},"Actividad"),
     h("div",{class:"kpis",style:"margin-top:0"},
       kpi("Contactos nuevos",nC,hab?(nC/hab).toFixed(1).replace(".",",")+" por día hábil (meta "+P.metaDiaria+")":null),

@@ -4,6 +4,7 @@ const COLS = new Set(["leads", "ventas", "config"]);
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 let certCache = { at: 0, keys: [] };
+let tableReady = false;
 
 function b64urlToBytes(s) {
   s = s.replace(/-/g, "+").replace(/_/g, "/");
@@ -42,6 +43,10 @@ const json = (d, status = 200) => new Response(JSON.stringify(d), { status, head
 
 export async function onRequest({ request, env, params }) {
   if (!(await verifyAccess(request, env))) return json({ error: "no_autorizado" }, 401);
+  if (!tableReady) {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS docs (col TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (col, id))").run();
+    tableReady = true;
+  }
   const path = params.path || [];
   if (path[0] !== "c" || !COLS.has(path[1])) return json({ error: "ruta_invalida" }, 404);
   const col = path[1], id = path[2];

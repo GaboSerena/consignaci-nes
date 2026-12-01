@@ -9,7 +9,7 @@ Acceso protegido con Cloudflare Access (solo tu correo).
 
 1. **Base de datos D1**
    Cloudflare → Storage & Databases → D1 → *Create* → nombre `consignacion`.
-   En la pestaña *Console* pega y ejecuta el contenido de `schema.sql`.
+   (La tabla se crea sola en el primer uso; `schema.sql` queda como referencia.)
 
 2. **Proyecto Pages**
    Workers & Pages → *Create* → Pages → *Connect to Git* → elige este repo.
@@ -40,6 +40,4 @@ Sin los pasos 4 y 5 la API responde 401: tus datos nunca quedan abiertos.
 npm i
 echo 'DEV_BYPASS="1"' > .dev.vars
 npx wrangler pages dev public --d1 DB=consignacion
-# en otra terminal, la primera vez:
-npx wrangler d1 execute consignacion --local --file=schema.sql
 ```
