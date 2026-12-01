@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2347c9">
+<title>Consignación Ansar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+html{-webkit-text-size-adjust:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0}
+[hidden]{display:none!important}
+
+/* Layout: cabecera con tablero del mes, pestañas; Hoy abre con el registro rápido de llamadas; ficha en panel lateral */
+:root{
+  --bg:#f3f5f9;--surface:#ffffff;--surface-2:#e9edf4;--line:#d5dbe6;
+  --fg:#141a26;--muted:#5b6579;--accent:#2347c9;--accent-fg:#ffffff;--accent-soft:#e3e9fb;
+  --good:#11804a;--good-soft:#dcf2e6;--warn:#a86200;--warn-soft:#fbeed6;--bad:#c22b2b;--bad-soft:#fbe1e1;
+  --f-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e121a;--surface:#161c27;--surface-2:#1e2633;--line:#2b3546;
+  --fg:#e7ebf3;--muted:#98a3b8;--accent:#7f9bff;--accent-fg:#0b1020;--accent-soft:#1f2a4d;
+  --good:#4fd08b;--good-soft:#123323;--warn:#f1b24a;--warn-soft:#3a2a10;--bad:#ff7b7b;--bad-soft:#3d1717;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e121a;--surface:#161c27;--surface-2:#1e2633;--line:#2b3546;
+  --fg:#e7ebf3;--muted:#98a3b8;--accent:#7f9bff;--accent-fg:#0b1020;--accent-soft:#1f2a4d;
+  --good:#4fd08b;--good-soft:#123323;--warn:#f1b24a;--warn-soft:#3a2a10;--bad:#ff7b7b;--bad-soft:#3d1717;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
+.wrap{max-width:1080px;margin:0 auto}
+.num,td,.kpi b{font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;margin:0;text-wrap:balance;letter-spacing:.01em}
+h1{font-size:28px}h2{font-size:20px}h3{font-size:17px}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-top:20px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+@media (max-width:720px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpi b{font-family:var(--f-display);font-size:28px;line-height:1.05}
+.kpi small{color:var(--muted)}
+.bar{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.bar.good>i{background:var(--good)}.bar.warn>i{background:var(--warn)}
+nav.tabs{display:flex;gap:4px;margin:18px 0 14px;border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px;font:600 14px var(--f-body);color:var(--muted);cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{color:var(--fg);border-color:var(--accent)}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px;cursor:pointer;font-weight:500;text-decoration:none;color:var(--fg)}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
+.btn.small{padding:5px 9px;font-size:13px}
+.btn.danger{color:var(--bad)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.section{display:flex;flex-direction:column;gap:12px;margin-bottom:26px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;cursor:pointer}
+.card:hover{border-color:var(--muted)}
+.card .who{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.card .car{color:var(--muted);min-width:0}
+.card .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);align-items:center}
+.card .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;background:var(--surface-2);color:var(--fg);white-space:nowrap}
+.chip.s4,.chip.s5{background:var(--accent-soft);color:var(--accent)}
+.chip.s6{background:var(--good-soft);color:var(--good)}
+.chip.s7{background:var(--surface-2);color:var(--muted);text-decoration:line-through}
+.chip.ok{background:var(--good-soft);color:var(--good)}.chip.rev{background:var(--warn-soft);color:var(--warn)}.chip.bad{background:var(--bad-soft);color:var(--bad)}
+.late{color:var(--bad);font-weight:600}.today{color:var(--warn);font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filters button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px}
+.filters button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px}
+.toolbar input,.toolbar select{flex:1 1 160px;min-width:0}
+input,select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
+label.check{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--fg);font-weight:500}
+label.check input{width:auto}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:28px 18px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;color:var(--muted)}
+.empty h3{color:var(--fg)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.quick{border:2px solid var(--accent);display:flex;flex-direction:column;gap:12px}
+.quick .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px}
+.quick input{font-size:16px}
+.parsed{display:flex;flex-wrap:wrap;gap:6px;min-height:22px}
+.dup{background:var(--accent-soft);border-radius:8px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.results{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.res{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:14px 10px;font-weight:600;cursor:pointer;font-size:15px}
+.res:hover{border-color:var(--muted)}
+.res.r-pensar{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.res.r-interesado{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.res.r-visita{background:var(--good-soft);color:var(--good);border-color:transparent}
+.res.r-nointeresa{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.res[aria-pressed="true"]{outline:2px solid currentColor}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:420px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+td.r,th.r{text-align:right}
+.funnel{display:flex;flex-direction:column;gap:6px}
+.funnel .f{display:grid;grid-template-columns:120px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:13px}
+.funnel .f .bar{height:14px;border-radius:4px}.funnel .f .bar>i{border-radius:4px}
+.weeks{display:flex;align-items:flex-end;gap:10px;height:120px;padding-top:8px}
+.weeks .w{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;font-size:12px;color:var(--muted)}
+.weeks .w i{display:block;width:100%;max-width:48px;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px}
+.weeks .w b{color:var(--fg);font-size:13px}
+.days{display:flex;align-items:flex-end;gap:3px;height:110px;min-width:340px;position:relative;padding-top:14px}
+.days .d{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;font-size:10px;color:var(--muted);min-width:0}
+.days .d i{display:block;width:100%;background:var(--accent);border-radius:3px 3px 0 0;min-height:1px}
+.days .d i.ok{background:var(--good)}
+.days .goal{position:absolute;left:0;right:0;border-top:1px dashed var(--warn)}
+.days .goal span{position:absolute;right:0;top:-15px;font-size:10px;color:var(--warn)}
+.fab{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:20;box-shadow:0 6px 18px rgba(20,30,60,.25);padding:12px 18px;border-radius:999px}
+.overlay{position:fixed;inset:0;background:rgba(10,14,24,.45);z-index:30;display:flex;justify-content:flex-end}
+.sheet{background:var(--bg);width:min(520px,100%);height:100%;overflow-y:auto;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) 16px;display:flex;flex-direction:column;gap:14px}
+.sheet header{padding:0;align-items:center}
+.stages{display:flex;flex-wrap:wrap;gap:6px}
+.stages button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+.stages button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
+.hist{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.note{font-size:12px;color:var(--muted)}
+.banner{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:13px;margin-top:10px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:40;font-weight:500;max-width:calc(100% - 32px)}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:in .18s ease-out}@keyframes in{from{transform:translateX(24px);opacity:.6}}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Ansar Automotriz · Captación</div>
+      <h1>Consignación</h1>
+    </div>
+    <label style="flex:0 0 170px">Mes
+      <input type="month" id="mes">
+    </label>
+  </header>
+  <div class="kpis" id="kpis"></div>
+  <div id="status" class="banner" hidden></div>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-v="hoy">Hoy</button>
+    <button role="tab" data-v="contactos">Contactos</button>
+    <button role="tab" data-v="stats">Estadísticas</button>
+    <button role="tab" data-v="ventas">Ventas</button>
+    <button role="tab" data-v="ajustes">Ajustes</button>
+  </nav>
+  <main id="view"></main>
+</div>
+<button class="btn primary fab" id="fab">+ Contacto completo</button>
+<div id="sheetRoot"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+// Adaptador: reemplaza las capacidades del artefacto (db, user, downloads) por la API de Cloudflare.
+(function(){
+  const API="/api/c/";
+  const cache={},listeners={};
+  const snapDoc=(id,data)=>({id,exists:data!==undefined,data:()=>data,metadata:{fromCache:false,hasPendingWrites:false}});
+  function emit(col){
+    const rows=cache[col]||[];
+    for(const l of (listeners[col]||[])){
+      try{
+        if(l.doc){const r=rows.find(x=>x.id===l.doc);l.next(snapDoc(l.doc,r?r.data:undefined))}
+        else{const docs=rows.map(r=>snapDoc(r.id,r.data));l.next({docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}})}
+      }catch(e){console.error(e)}
+    }
+  }
+  async function refresh(col){
+    try{
+      const r=await fetch(API+col,{credentials:"same-origin",cache:"no-store"});
+      if(r.status===401){location.reload();return}
+      if(!r.ok)throw new Error(r.status);
+      cache[col]=await r.json();emit(col);
+    }catch(e){for(const l of (listeners[col]||[]))if(l.err&&!cache[col])l.err({code:"unavailable",message:String(e)})}
+  }
+  function listen(col,l){(listeners[col]=listeners[col]||[]).push(l);if(cache[col])emit(col);else refresh(col);return()=>{listeners[col]=listeners[col].filter(x=>x!==l)}}
+  async function write(col,id,data){
+    const rows=(cache[col]=cache[col]||[]);const i=rows.findIndex(x=>x.id===id);
+    const prev=rows.slice();
+    if(data===null){if(i>=0)rows.splice(i,1)}else if(i>=0)rows[i]={id,data};else rows.push({id,data});
+    emit(col);
+    const r=await fetch(API+col+"/"+id,{method:data===null?"DELETE":"PUT",headers:{"content-type":"application/json"},body:data===null?undefined:JSON.stringify(data),credentials:"same-origin"});
+    if(!r.ok){cache[col]=prev;emit(col);throw{code:r.status===413?"invalid_argument":"unavailable",message:"HTTP "+r.status}}
+  }
+  const newId=()=>crypto.randomUUID().replace(/-/g,"").slice(0,20);
+  function docRef(col,id){return{id,path:col+"/"+id,
+    set:d=>write(col,id,JSON.parse(JSON.stringify(d))),
+    update:async d=>{const r=(cache[col]||[]).find(x=>x.id===id);return write(col,id,{...(r?r.data:{}),...d})},
+    delete:()=>write(col,id,null),
+    get:async()=>{await refresh(col);const r=(cache[col]||[]).find(x=>x.id===id);return snapDoc(id,r?r.data:undefined)},
+    onSnapshot:(next,err)=>listen(col,{doc:id,next,err})}}
+  const db={
+    collection:col=>({path:col,doc:id=>docRef(col,id||newId()),add:async d=>{const ref=docRef(col,newId());await ref.set(d);return ref},onSnapshot:(next,err)=>listen(col,{next,err})}),
+    doc:path=>{const[col,id]=path.split("/");return docRef(col,id)}
+  };
+  const user={can:async()=>true,canEdit:async()=>true,isOwner:async()=>true,id:async()=>"yo"};
+  const downloads={save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}};
+  const caps={db,user,downloads};
+  window.claude={use:async n=>caps[n]||null};
+  const all=()=>Object.keys(listeners).forEach(refresh);
+  setInterval(()=>{if(document.visibilityState==="visible")all()},20000);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")all()});
+})();
+
+</script>
+<script>
+(function(){
+const STAGES=[["contactado","Contactado"],["respondio","Respondió"],["interesado","Interesado"],["agendado","Agendó visita"],["consignado","Consignado"],["fisico","En automotora"],["vendido","Vendido"],["descartado","Descartado"]];
+const SI=Object.fromEntries(STAGES.map((s,i)=>[s[0],i]));
+const CANALES=["Marketplace","Chileautos","Campaña Meta","Referido","Llegó a la automotora","Base de clientes","Otro"];
+const RES=[
+  {k:"nocontesta",l:"No contesta",e:"contactado",a:"Volver a llamar",d:1},
+  {k:"pensar",l:"Lo va a pensar",e:"respondio",a:"Llamar de nuevo",d:2},
+  {k:"interesado",l:"Interesado",e:"interesado",a:"Agendar visita",d:1},
+  {k:"visita",l:"Agenda visita",e:"agendado",a:"Visita / evaluación",d:null},
+  {k:"nointeresa",l:"No le interesa",e:"descartado",a:"",d:null}];
+const RL=Object.fromEntries(RES.map(r=>[r.k,r.l]));
+const DEF={base:200000,meta:10,metaDiaria:8,minFisicos:7,bonoFisico:20000,comConsVendido:100000,comVentaPropia:150000,extraPartePago:50000,extraTaller:10000,anioMin:2015,kmMax:150000,diasEstancado:3,diasStock:30};
+let leads=[],ventas=[],params={...DEF},db=null,canWrite=true,view="hoy",filtro="activos",q="",canalF="";
+const $=s=>document.querySelector(s);
+function h(t,a,...c){const e=document.createElement(t);if(a)for(const k in a){const v=a[k];if(v==null||v===false)continue;if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="class")e.className=v;else if(k==="style")e.style.cssText=v;else if(k==="value")e.value=v;else if(k==="checked")e.checked=v;else if(k==="hidden")e.hidden=!!v;else e.setAttribute(k,v===true?"":v)}for(const x of c.flat()){if(x==null||x===false)continue;e.append(x.nodeType?x:String(x))}return e}
+const pad=n=>String(n).padStart(2,"0");
+const iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const todayISO=()=>iso(new Date());
+const nowStamp=()=>{const d=new Date();return iso(d)+"T"+pad(d.getHours())+":"+pad(d.getMinutes())};
+const nextWork=n=>{const d=new Date();d.setDate(d.getDate()+n);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);return iso(d)};
+const dParse=s=>{if(!s)return null;const[y,m,d]=s.slice(0,10).split("-").map(Number);return new Date(y,m-1,d)};
+const days=(a,b)=>Math.round((dParse(b)-dParse(a))/864e5);
+const clp=n=>"$"+Math.round(n||0).toLocaleString("es-CL");
+const num=n=>(n||0).toLocaleString("es-CL");
+const fmtD=s=>{if(!s)return"";return dParse(s).toLocaleDateString("es-CL",{day:"numeric",month:"short"})};
+const mesSel=()=>$("#mes").value||todayISO().slice(0,7);
+const inMes=(s,m)=>!!s&&s.slice(0,7)===m;
+const telKey=t=>(t||"").replace(/\D/g,"").slice(-8);
+const carTxt=l=>[l.marca,l.modelo,l.anio].filter(Boolean).join(" ");
+function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2400)}
+function cumple(l){if(!l.anio||!l.km)return null;return(+l.anio>=params.anioMin&&+l.km<=params.kmMax)}
+function lastChange(l){let t=l.creado;for(const x of(l.historial||[]))if(x.t>t)t=x.t;for(const x of(l.intentos||[]))if(x.t.slice(0,10)>t)t=x.t.slice(0,10);return t}
+function maxStage(l){let m=0;for(const x of(l.historial||[])){const i=SI[x.e];if(i!=null&&i<7&&i>m)m=i}const c=SI[l.estado];if(c<7&&c>m)m=c;return m}
+const respondio=l=>maxStage(l)>=1||(l.intentos||[]).some(x=>x.r!=="nocontesta");
+const activo=l=>SI[l.estado]<4;
+const enStock=l=>l.estado==="consignado"||l.estado==="fisico";
+const diasStock=l=>days(l.fisicoEn||l.consignadoEn||todayISO(),todayISO());
+
+const BRANDS=Object.fromEntries("Toyota Chevrolet Hyundai Kia Nissan Suzuki Mazda Peugeot Ford Mitsubishi Volkswagen Honda Renault Subaru Citroen Fiat Jeep BMW Audi Chery MG JAC Great-Wall Haval Changan Geely Dodge RAM Ssangyong Opel Mercedes Volvo Jetour Maxus DFSK BYD Mini Seat Skoda".split(" ").map(x=>[x.toLowerCase(),x.replace("-"," ")]));
+Object.assign(BRANDS,{vw:"Volkswagen",chevy:"Chevrolet",mercedes:"Mercedes-Benz",citroën:"Citroën"});
+const MODELS={yaris:"Toyota",corolla:"Toyota",hilux:"Toyota",rav4:"Toyota",rush:"Toyota",sail:"Chevrolet",spark:"Chevrolet",tracker:"Chevrolet",onix:"Chevrolet",cruze:"Chevrolet",captiva:"Chevrolet",colorado:"Chevrolet",accent:"Hyundai",tucson:"Hyundai","santa":"Hyundai",creta:"Hyundai",elantra:"Hyundai",i10:"Hyundai",morning:"Kia",rio:"Kia",cerato:"Kia",sportage:"Kia",sorento:"Kia",soluto:"Kia",versa:"Nissan",sentra:"Nissan",kicks:"Nissan",qashqai:"Nissan","x-trail":"Nissan",navara:"Nissan",march:"Nissan",swift:"Suzuki",baleno:"Suzuki",vitara:"Suzuki",celerio:"Suzuki",dzire:"Suzuki",ertiga:"Suzuki","cx-5":"Mazda","cx-3":"Mazda","cx-30":"Mazda","bt-50":"Mazda","208":"Peugeot","2008":"Peugeot","3008":"Peugeot","301":"Peugeot",ranger:"Ford",ecosport:"Ford",territory:"Ford",l200:"Mitsubishi",outlander:"Mitsubishi",asx:"Mitsubishi",gol:"Volkswagen",amarok:"Volkswagen",tiguan:"Volkswagen",civic:"Honda","hr-v":"Honda","cr-v":"Honda",duster:"Renault",kwid:"Renault",symbol:"Renault",xv:"Subaru",forester:"Subaru",tiggo:"Chery",zs:"MG",mg3:"MG",jolion:"Haval",h6:"Haval"};
+function parseAuto(s){
+  let t=" "+(s||"")+" ";const o={};let m;
+  const cap=w=>/\d/.test(w)?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1).toLowerCase();
+  m=t.match(/(\d+(?:[.,]\d+)?)\s*(millones|millón|millon|mill|mm|m)(?=\s|$)/i);if(m){o.precio=Math.round(parseFloat(m[1].replace(",","."))*1e6);t=t.replace(m[0]," ")}
+  if(!o.precio){m=t.match(/\$\s*([\d.]+)/);if(m){o.precio=+m[1].replace(/\./g,"");t=t.replace(m[0]," ")}}
+  m=t.match(/(\d[\d.]*)\s*(mil)?\s*(kms?|kil[oó]metros)(?=\s|$|[.,])/i);if(m){let k=+m[1].replace(/\./g,"");if(m[2])k*=1000;o.km=k;t=t.replace(m[0]," ")}
+  m=t.match(/(?:^|\s)(19[89]\d|20[0-3]\d)(?=\s|$)/);if(m){o.anio=+m[1];t=t.replace(m[1]," ")}
+  if(!o.precio){m=t.match(/(?:^|\s)(\d{1,3}(?:\.\d{3}){2,}|\d{7,9})(?=\s|$)/);if(m){o.precio=+m[1].replace(/\./g,"");t=t.replace(m[1]," ")}}
+  const w=t.trim().split(/\s+/).filter(Boolean);
+  if(w.length){const b=BRANDS[w[0].toLowerCase()];
+    if(b){o.marca=b;if(w.length>1)o.modelo=w.slice(1).map(cap).join(" ")}
+    else{o.modelo=w.map(cap).join(" ");const g=MODELS[w[0].toLowerCase()];if(g)o.marca=g}}
+  return o;
+}
+
+function applyStageDates(l,old){
+  const t=todayISO(),i=SI[l.estado];
+  if(i>=4&&i<7&&!l.consignadoEn)l.consignadoEn=t;
+  if(i>=5&&i<7&&!l.fisicoEn)l.fisicoEn=t;
+  if(i===6&&!l.vendidoEn)l.vendidoEn=t;
+  if(old!==l.estado)l.historial=[...(l.historial||[]),{e:l.estado,t}];
+}
+function applyCall(o,res,fecha,nota){
+  const old=o.estado||"contactado",ci=SI[old];
+  o.intentos=[...(o.intentos||[]),{t:nowStamp(),r:res.k}];
+  if(ci<4||ci===7){
+    if(res.k==="nointeresa"){o.estado="descartado";if(!o.motivo)o.motivo="No le interesa"}
+    else if(ci===7||SI[res.e]>ci)o.estado=res.e;
+  }
+  if(res.k==="nointeresa"){o.proxAccion="";o.proxFecha=""}
+  else if(res.k==="visita"){o.proxAccion=res.a;o.proxFecha=fecha||nextWork(1)}
+  else{o.proxAccion=res.a;o.proxFecha=nextWork(res.d)}
+  if(nota)o.notas=(o.notas?o.notas+"\n":"")+fmtD(todayISO())+": "+nota;
+  applyStageDates(o,old);
+}
+
+function resultsUI(prefix,onPick){
+  const date=h("input",{id:prefix+"_visita",type:"date",value:nextWork(1)});
+  const vis=h("div",{class:"row",hidden:true},h("label",{style:"flex:1 1 170px"},"Fecha de la visita",date),h("button",{class:"btn primary",type:"button",style:"align-self:flex-end",onclick:()=>onPick(RES[3],date.value)},"Guardar visita"));
+  const btns=RES.map(r=>h("button",{type:"button",class:"res r-"+r.k,"aria-pressed":"false",onclick:e=>{if(r.k==="visita"){vis.hidden=!vis.hidden;e.currentTarget.setAttribute("aria-pressed",String(!vis.hidden));if(!vis.hidden)date.focus();return}onPick(r)}},r.l));
+  const el=h("div",{class:"section",style:"margin:0;gap:8px"},h("div",{class:"results"},btns),vis);
+  return{el,reset:()=>{vis.hidden=true;date.value=nextWork(1);btns.forEach(b=>b.setAttribute("aria-pressed","false"))}};
+}
+
+/* ---------- Registro rápido (se construye una vez y se reutiliza) ---------- */
+let qcCanal="Marketplace",qcMatch=null,qcBusy=false;
+try{qcCanal=localStorage.getItem("cons_canal")||qcCanal}catch(e){}
+const qTel=h("input",{id:"qc_tel",inputmode:"tel",placeholder:"9 1234 5678",autocomplete:"off",oninput:checkDup});
+const qNom=h("input",{id:"qc_nom",placeholder:"Ej: Juan",autocomplete:"off"});
+const qAuto=h("input",{id:"qc_auto",placeholder:"Ej: Toyota Yaris 2018 85.000 km 7.990.000",autocomplete:"off",oninput:drawParsed});
+const qParsed=h("div",{class:"parsed"});
+const qNota=h("input",{id:"qc_nota",placeholder:"Opcional",autocomplete:"off"});
+const qDup=h("div",{class:"dup",hidden:true});
+const qCanal=h("div",{class:"filters"});
+const qCount=h("span",{class:"note num"});
+const qFields=h("div",{class:"section",style:"margin:0;gap:10px"},
+  h("label",null,"Auto (todo en una línea)",qAuto),qParsed,
+  h("div",null,h("div",{class:"eyebrow",style:"margin-bottom:6px"},"Canal"),qCanal));
+function drawCanal(){qCanal.replaceChildren(...CANALES.map(c=>h("button",{type:"button","aria-pressed":String(qcCanal===c),onclick:()=>{qcCanal=c;try{localStorage.setItem("cons_canal",c)}catch(e){}drawCanal()}},c)))}
+function drawParsed(){const p=parseAuto(qAuto.value),ch=[];
+  if(p.marca)ch.push("Marca: "+p.marca);if(p.modelo)ch.push("Modelo: "+p.modelo);if(p.anio)ch.push("Año "+p.anio);if(p.km)ch.push(num(p.km)+" km");if(p.precio)ch.push(clp(p.precio));
+  qParsed.replaceChildren(...ch.map(x=>h("span",{class:"chip"},x)));
+  const cu=p.anio&&p.km?(p.anio>=params.anioMin&&p.km<=params.kmMax):null;
+  if(cu!==null)qParsed.append(h("span",{class:"chip "+(cu?"ok":"rev")},cu?"Cumple criterio":"Revisar estado"));}
+function checkDup(){
+  const k=telKey(qTel.value);
+  qcMatch=k.length===8?leads.find(l=>telKey(l.telefono)===k)||null:null;
+  if(qcMatch){const m=qcMatch,n=(m.intentos||[]).length;
+    qDup.replaceChildren(h("div",{style:"min-width:0"},h("b",null,"Ya registrado: "+(m.nombre||"Sin nombre")),h("div",{class:"note"},(carTxt(m)||"Sin auto")+" · "+STAGES[SI[m.estado]][1]+" · "+n+(n===1?" llamada":" llamadas")+". El resultado se suma a su ficha.")),
+      h("button",{type:"button",class:"btn small",onclick:()=>openLead(m)},"Abrir ficha"));
+    qDup.hidden=false;qFields.hidden=true;
+  }else{qDup.hidden=true;qFields.hidden=false}
+}
+const qResults=resultsUI("qc",async(res,fecha)=>{
+  if(!db||qcBusy)return;
+  const tel=qTel.value.trim(),nom=qNom.value.trim(),nota=qNota.value.trim();
+  let o,name;
+  if(qcMatch){o={...qcMatch};delete o.id;if(nom&&!o.nombre)o.nombre=nom}
+  else{
+    if(!tel&&!nom){toast("Escribe al menos el teléfono o el nombre");qTel.focus();return}
+    const p=parseAuto(qAuto.value),t=todayISO();
+    o={creado:t,estado:"contactado",historial:[{e:"contactado",t}],canal:qcCanal,nombre:nom,telefono:tel,marca:p.marca||"",modelo:p.modelo||"",anio:p.anio||"",km:p.km||"",precio:p.precio||""};
+  }
+  applyCall(o,res,fecha,nota);name=o.nombre||o.telefono;
+  qcBusy=true;
+  try{
+    if(qcMatch)await db.doc("leads/"+qcMatch.id).set(o);else await db.collection("leads").add(o);
+    toast(name+" · "+res.l+(o.proxFecha?" · próxima: "+fmtD(o.proxFecha):""));
+    qTel.value=qNom.value=qAuto.value=qNota.value="";qParsed.replaceChildren();qResults.reset();qcMatch=null;checkDup();qTel.focus();
+  }catch(err){toast(err&&err.code==="quota_exceeded"?"La base de datos está llena":"No se pudo guardar. Intenta de nuevo.")}
+  qcBusy=false;
+});
+const quickPanel=h("div",{class:"panel quick"},
+  h("div",{class:"head"},h("h3",null,"Registrar llamada"),qCount),
+  h("div",{class:"grid2"},h("label",null,"Teléfono",qTel),h("label",null,"Nombre",qNom)),
+  qDup,qFields,
+  h("label",null,"Nota",qNota),
+  h("div",null,h("div",{class:"eyebrow",style:"margin-bottom:6px"},"¿Cómo te fue? Un toque guarda"),qResults.el));
+drawCanal();
+
+/* ---------- Cálculos ---------- */
+function habilesHasta(m){const y=+m.slice(0,4),mo=+m.slice(5,7)-1,t=todayISO(),last=new Date(y,mo+1,0).getDate();let n=0;for(let d=1;d<=last;d++){const dt=new Date(y,mo,d);if(iso(dt)>t)break;const w=dt.getDay();if(w!==0&&w!==6)n++}return n}
+function llamadasDia(d){let n=0;for(const l of leads)for(const x of(l.intentos||[]))if(x.t.slice(0,10)===d)n++;return n}
+function calc(m){
+  const P=params;
+  const contactos=leads.filter(l=>inMes(l.creado,m));
+  const cons=leads.filter(l=>inMes(l.consignadoEn,m));
+  const fis=leads.filter(l=>inMes(l.fisicoEn,m));
+  const vend=leads.filter(l=>inMes(l.vendidoEn,m));
+  const vendYo=vend.filter(l=>l.vendidoPor==="yo");
+  const vExt=ventas.filter(v=>inMes(v.fecha,m));
+  const ventasPropias=vendYo.length+vExt.length;
+  const partePago=vendYo.filter(l=>l.partePago).length+vExt.filter(v=>v.partePago).length;
+  const taller=leads.filter(l=>inMes(l.tallerEn,m)).length;
+  const bonoF=fis.length>=P.minFisicos?fis.length*P.bonoFisico:0;
+  const ing={base:P.base,fis:bonoF,cons:vend.length*P.comConsVendido,ventas:ventasPropias*P.comVentaPropia,pp:partePago*P.extraPartePago,taller:taller*P.extraTaller};
+  ing.total=Object.values(ing).reduce((a,b)=>a+b,0);
+  const t=todayISO();
+  const vencidos=leads.filter(l=>l.proxFecha&&l.proxFecha<t&&SI[l.estado]<6).length;
+  return{contactos,cons,fis,vend,vendYo,vExt,ventasPropias,partePago,taller,ing,vencidos};
+}
+
+function renderKpis(){
+  const m=mesSel(),c=calc(m),P=params,k=$("#kpis"),t=todayISO();
+  const nh=leads.filter(l=>l.creado===t).length,lh=llamadasDia(t);
+  const pc=Math.min(100,c.cons.length/P.meta*100),pf=Math.min(100,c.fis.length/P.minFisicos*100),pd=Math.min(100,nh/Math.max(1,P.metaDiaria)*100);
+  qCount.textContent="Hoy: "+nh+" nuevos de "+P.metaDiaria+" · "+lh+(lh===1?" llamada":" llamadas");
+  k.replaceChildren(
+    h("div",{class:"kpi"},h("span",{class:"eyebrow"},"Hoy"),h("b",null,nh+" / "+P.metaDiaria),h("div",{class:"bar"+(pd>=100?" good":"")},h("i",{style:"width:"+pd+"%"})),h("small",null,"contactos nuevos · "+lh+(lh===1?" llamada":" llamadas"))),
+    h("div",{class:"kpi"},h("span",{class:"eyebrow"},"Consignados del mes"),h("b",null,c.cons.length+" / "+P.meta),h("div",{class:"bar"+(pc>=100?" good":"")},h("i",{style:"width:"+pc+"%"})),h("small",null,c.cons.length>=P.meta?"Meta cumplida":"Faltan "+(P.meta-c.cons.length))),
+    h("div",{class:"kpi"},h("span",{class:"eyebrow"},"Físicos en automotora"),h("b",null,c.fis.length+" / "+P.minFisicos),h("div",{class:"bar"+(pf>=100?" good":" warn")},h("i",{style:"width:"+pf+"%"})),h("small",null,c.fis.length>=P.minFisicos?"Bono activo: "+clp(c.ing.fis):"El bono se activa con "+P.minFisicos)),
+    h("div",{class:"kpi"},h("span",{class:"eyebrow"},"Ingreso estimado"),h("b",null,clp(c.ing.total)),h("small",null,"base + comisiones del mes")));
+}
+
+function leadCard(l){
+  const t=todayISO(),i=SI[l.estado],cu=cumple(l);
+  const dTot=days(l.creado,t),dEt=days(lastChange(l),t),n=(l.intentos||[]).length;
+  let prox=null;
+  if(l.proxFecha&&i<6){const cls=l.proxFecha<t?"late":l.proxFecha===t?"today":"";prox=h("span",{class:cls},"▸ "+(l.proxAccion||"Seguimiento")+" · "+(l.proxFecha<t?"vencido "+fmtD(l.proxFecha):l.proxFecha===t?"hoy":fmtD(l.proxFecha)))}
+  const car=carTxt(l)+(l.km?" · "+num(+l.km)+" km":"")+(l.precio?" · "+clp(+l.precio):"");
+  const st=enStock(l)?diasStock(l):null;
+  const next=i<6?h("button",{class:"btn small",title:"Pasar a "+STAGES[i+1][1],onclick:e=>{e.stopPropagation();setStage(l,STAGES[i+1][0])}},"→ "+STAGES[i+1][1]):null;
+  return h("div",{class:"card",tabindex:"0",onclick:()=>openLead(l),onkeydown:e=>{if(e.key==="Enter")openLead(l)}},
+    h("div",{style:"min-width:0"},h("div",{class:"who"},l.nombre||l.telefono||"Sin nombre"),h("div",{class:"car"},car||"Vehículo sin datos")),
+    h("div",{class:"side"},h("span",{class:"chip s"+i},STAGES[i][1]),st!=null&&st>=params.diasStock?h("span",{class:"chip bad"},st+" d en stock"):cu===null?null:h("span",{class:"chip "+(cu?"ok":"rev")},cu?"Cumple":"Revisar")),
+    h("div",{class:"meta"},h("span",null,l.canal||"—"),h("span",{class:"num"},dTot+" d en total · "+dEt+" d sin cambios"),n?h("span",null,n+(n===1?" llamada":" llamadas")):null,prox,next?h("span",{style:"margin-left:auto"},next):null));
+}
+
+function vHoy(){
+  const t=todayISO(),P=params,out=[h("div",{class:"section"},quickPanel)];
+  if(!leads.length){out.push(h("div",{class:"empty"},h("h3",null,"Empieza a llamar"),h("div",null,"Escribe el teléfono, el auto en una línea y toca cómo te fue. Cada llamada queda guardada con su próxima acción y sus fechas.")));return out}
+  const seg=leads.filter(l=>l.proxFecha&&l.proxFecha<=t&&SI[l.estado]<6).sort((a,b)=>a.proxFecha.localeCompare(b.proxFecha));
+  const est=leads.filter(l=>activo(l)&&!(l.proxFecha&&l.proxFecha>=t)&&days(lastChange(l),t)>=P.diasEstancado&&!seg.includes(l)).sort((a,b)=>lastChange(a).localeCompare(lastChange(b)));
+  const sinFecha=leads.filter(l=>activo(l)&&!l.proxFecha&&!est.includes(l));
+  const viejos=leads.filter(l=>enStock(l)&&diasStock(l)>=P.diasStock).sort((a,b)=>diasStock(b)-diasStock(a));
+  const m=mesSel(),c=calc(m);
+  if(m===t.slice(0,7)){
+    const fin=new Date(+m.slice(0,4),+m.slice(5,7),0),restan=Math.max(0,P.meta-c.cons.length),dRest=Math.max(1,Math.round((fin-dParse(t))/864e5)+1);
+    out.push(h("div",{class:"panel section",style:"gap:4px"},h("div",{class:"eyebrow"},"Ritmo para la meta"),h("div",null,restan?("Te faltan "+restan+" consignados y "+(dRest===1?"queda 1 día":"quedan "+dRest+" días")+": "+(dRest>=7?"unos "+(restan/dRest*7).toFixed(1).replace(".",",")+" por semana.":"unos "+(restan/dRest).toFixed(1).replace(".",",")+" por día.")):"Meta del mes cumplida. Cada consignado extra suma a tus comisiones.")));
+  }
+  out.push(h("div",{class:"section"},h("h2",null,"Seguimientos de hoy y vencidos ("+seg.length+")"),seg.length?h("div",{class:"list"},seg.map(leadCard)):h("div",{class:"note"},"No tienes seguimientos pendientes para hoy.")));
+  out.push(h("div",{class:"section"},h("h2",null,"Sin cambios hace "+P.diasEstancado+" días o más ("+est.length+")"),est.length?h("div",{class:"list"},est.map(leadCard)):h("div",{class:"note"},"Todos tus contactos activos se movieron hace poco.")));
+  if(viejos.length)out.push(h("div",{class:"section"},h("h2",null,"Autos con "+P.diasStock+" días o más en stock ("+viejos.length+")"),h("div",{class:"note"},"Conversa con el dueño un ajuste de precio: tu comisión llega solo si se vende."),h("div",{class:"list"},viejos.map(leadCard))));
+  if(sinFecha.length)out.push(h("div",{class:"section"},h("h2",null,"Activos sin próxima acción ("+sinFecha.length+")"),h("div",{class:"list"},sinFecha.map(leadCard))));
+  return out;
+}
+
+function vContactos(){
+  const counts={};for(const s of STAGES)counts[s[0]]=0;let act=0;
+  for(const l of leads){counts[l.estado]++;if(activo(l))act++}
+  const fl=h("div",{class:"filters"},
+    h("button",{"aria-pressed":String(filtro==="activos"),onclick:()=>{filtro="activos";render()}},"Activos ("+act+")"),
+    h("button",{"aria-pressed":String(filtro==="todos"),onclick:()=>{filtro="todos";render()}},"Todos ("+leads.length+")"),
+    STAGES.map(s=>h("button",{"aria-pressed":String(filtro===s[0]),onclick:()=>{filtro=s[0];render()}},s[1]+" ("+counts[s[0]]+")")));
+  const search=h("input",{id:"buscar",type:"search",placeholder:"Buscar nombre, marca, modelo o teléfono",value:q,oninput:e=>{q=e.target.value;drawList()}});
+  const cs=h("select",{id:"canalF",onchange:e=>{canalF=e.target.value;drawList()}},h("option",{value:""},"Todos los canales"),CANALES.map(c=>h("option",{value:c},c)));cs.value=canalF;
+  const listBox=h("div",{class:"list"});
+  function drawList(){
+    const qq=q.trim().toLowerCase();
+    let r=leads.filter(l=>filtro==="todos"?true:filtro==="activos"?activo(l):l.estado===filtro);
+    if(canalF)r=r.filter(l=>l.canal===canalF);
+    if(qq)r=r.filter(l=>[l.nombre,l.marca,l.modelo,l.telefono].join(" ").toLowerCase().includes(qq));
+    r.sort((a,b)=>lastChange(b).localeCompare(lastChange(a)));
+    listBox.replaceChildren(...(r.length?r.map(leadCard):[h("div",{class:"note"},leads.length?"Ningún contacto coincide con el filtro.":"Aún no hay contactos. Registra tu primera llamada en la pestaña Hoy.")]));
+  }
+  drawList();
+  return[h("div",{class:"section"},fl,h("div",{class:"toolbar"},search,cs),listBox)];
+}
+
+function vStats(){
+  const m=mesSel(),c=calc(m),P=params,t=todayISO();
+  const nC=c.contactos.length;
+  const pct=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+  const avg=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1).replace(".",","):"—";
+  const resp=c.contactos.filter(respondio).length;
+  const reach=STAGES.slice(0,7).map((s,i)=>c.contactos.filter(l=>maxStage(l)>=i).length);
+  const funnel=h("div",{class:"funnel"},STAGES.slice(0,7).map((s,i)=>h("div",{class:"f"},h("span",null,s[1]),h("div",{class:"bar"},h("i",{style:"width:"+(nC?reach[i]/nC*100:0)+"%"})),h("b",{class:"num",style:"text-align:right"},reach[i]))));
+  // actividad diaria
+  const y=+m.slice(0,4),mo=+m.slice(5,7),last=new Date(y,mo,0).getDate();
+  const dd=[];for(let d=1;d<=last;d++){const ds=m+"-"+pad(d);if(ds>t)break;dd.push({d,ds,n:leads.filter(l=>l.creado===ds).length,ll:llamadasDia(ds)})}
+  const dmax=Math.max(P.metaDiaria,1,...dd.map(x=>x.n));
+  const hab=habilesHasta(m);
+  const daysChart=dd.length?h("div",{class:"tablewrap"},h("div",{class:"days"},
+    h("div",{class:"goal",style:"bottom:"+(18+P.metaDiaria/dmax*80)+"px"},h("span",null,"meta "+P.metaDiaria)),
+    dd.map(x=>h("div",{class:"d",title:fmtD(x.ds)+": "+x.n+" nuevos, "+x.ll+" llamadas"},h("i",{class:x.n>=P.metaDiaria?"ok":"",style:"height:"+(x.n/dmax*80)+"px"}),h("span",null,x.d%5===1||x.d===dd.length?x.d:" "))))):h("div",{class:"note"},"Este mes aún no empieza.");
+  // canales
+  const rows=CANALES.map(ch=>{const cc=c.contactos.filter(l=>l.canal===ch);return{ch,a:cc.length,r:cc.filter(respondio).length,b:c.cons.filter(l=>l.canal===ch).length}}).filter(r=>r.a||r.b);
+  const tbl=h("div",{class:"tablewrap"},h("table",null,h("thead",null,h("tr",null,h("th",null,"Canal"),h("th",{class:"r"},"Contactos"),h("th",{class:"r"},"Respondieron"),h("th",{class:"r"},"Consignados"),h("th",{class:"r"},"Conversión"))),
+    h("tbody",null,rows.length?rows.map(r=>h("tr",null,h("td",null,r.ch),h("td",{class:"r"},r.a),h("td",{class:"r"},pct(r.r,r.a)),h("td",{class:"r"},r.b),h("td",{class:"r"},pct(r.b,r.a)))):h("tr",null,h("td",{colspan:"5",class:"note"},"Sin datos este mes.")))));
+  const tCons=avg(c.cons.map(l=>days(l.creado,l.consignadoEn)).filter(x=>x>=0));
+  const tVen=avg(c.vend.filter(l=>l.consignadoEn).map(l=>days(l.consignadoEn,l.vendidoEn)).filter(x=>x>=0));
+  const conv=pct(c.contactos.filter(l=>maxStage(l)>=4).length,nC);
+  // stock y ventas de consignados
+  const consAll=leads.filter(l=>l.consignadoEn);
+  const vAll=consAll.filter(l=>l.estado==="vendido").length,sAll=consAll.filter(enStock),rAll=consAll.filter(l=>l.estado==="descartado").length;
+  sAll.sort((a,b)=>diasStock(b)-diasStock(a));
+  const stockT=sAll.length?h("div",{class:"tablewrap"},h("table",null,h("thead",null,h("tr",null,h("th",null,"Auto"),h("th",null,"Dueño"),h("th",{class:"r"},"Precio"),h("th",{class:"r"},"Días"))),
+    h("tbody",null,sAll.map(l=>{const d=diasStock(l);return h("tr",{style:"cursor:pointer",onclick:()=>openLead(l)},h("td",null,carTxt(l)||"—",l.estado==="consignado"?h("span",{class:"note"}," · aún no llega"):null),h("td",null,l.nombre||"—"),h("td",{class:"r"},l.precio?clp(l.precio):"—"),h("td",{class:"r"},d>=P.diasStock?h("span",{class:"chip bad"},d):d))})))):h("div",{class:"note"},"No tienes autos consignados en stock.");
+  const pv=c.vend.filter(l=>l.precio&&l.precioVenta).map(l=>(l.precioVenta-l.precio)/l.precio*100);
+  const pvTxt=pv.length?(pv.reduce((a,b)=>a+b,0)/pv.length).toFixed(1).replace(".",",")+"%":"—";
+  const I=c.ing;
+  const ingT=h("div",{class:"tablewrap"},h("table",null,h("tbody",null,
+    [["Sueldo base","",I.base],["Bono autos físicos",c.fis.length+" físicos"+(c.fis.length<P.minFisicos?" (mínimo "+P.minFisicos+")":""),I.fis],["Consignados tuyos vendidos",c.vend.length+" × "+clp(P.comConsVendido),I.cons],["Ventas propias",c.ventasPropias+" × "+clp(P.comVentaPropia),I.ventas],["Parte de pago",c.partePago+" × "+clp(P.extraPartePago),I.pp],["Llegadas a taller",c.taller+" × "+clp(P.extraTaller),I.taller]].map(r=>h("tr",null,h("td",null,r[0]),h("td",{class:"note"},r[1]),h("td",{class:"r"},clp(r[2])))),
+    h("tr",null,h("td",null,h("b",null,"Total estimado")),h("td"),h("td",{class:"r"},h("b",null,clp(I.total)))))));
+  const descart=c.contactos.filter(l=>l.estado==="descartado");
+  const motivos={};for(const l of descart){const k=(l.motivo||"Sin motivo").trim();motivos[k]=(motivos[k]||0)+1}
+  const kpi=(e,b,s)=>h("div",{class:"kpi"},h("span",{class:"eyebrow"},e),h("b",null,b),s?h("small",null,s):null);
+  return[
+    h("h2",{style:"margin-bottom:10px"},"Actividad"),
+    h("div",{class:"kpis",style:"margin-top:0"},
+      kpi("Contactos nuevos",nC,hab?(nC/hab).toFixed(1).replace(".",",")+" por día hábil (meta "+P.metaDiaria+")":null),
+      kpi("Tasa de respuesta",pct(resp,nC),"contestaron de los contactados"),
+      kpi("Contacto → consignado",conv,"de los contactos del mes"),
+      kpi("Días hasta consignar",tCons,"promedio")),
+    h("div",{class:"section",style:"margin-top:14px"},h("div",{class:"panel"},h("div",{class:"eyebrow",style:"margin-bottom:6px"},"Contactos nuevos por día"),daysChart)),
+    h("div",{class:"section"},h("h2",null,"Embudo de los contactos del mes"),h("div",{class:"panel"},nC?funnel:h("div",{class:"note"},"Sin contactos registrados en este mes."))),
+    h("div",{class:"section"},h("h2",null,"Rendimiento por canal"),h("div",{class:"panel"},tbl)),
+    h("h2",{style:"margin-bottom:10px"},"Tus consignados"),
+    h("div",{class:"kpis",style:"margin-top:0"},
+      kpi("En stock",sAll.length,sAll.filter(l=>diasStock(l)>=P.diasStock).length+" con "+P.diasStock+"+ días"),
+      kpi("Vendidos",pct(vAll,consAll.length),vAll+" de "+consAll.length+" consignados"+(rAll?" · "+rAll+" retirados":"")),
+      kpi("Días hasta vender",tVen,"desde que se consignó"),
+      kpi("Venta vs precio pedido",pvTxt,"promedio de los vendidos del mes")),
+    h("div",{class:"section",style:"margin-top:14px"},h("div",{class:"panel"},stockT)),
+    h("div",{class:"section"},h("h2",null,"Consignados por semana"),h("div",{class:"panel"},(()=>{const wk=[0,0,0,0,0];for(const l of c.cons){const d=+l.consignadoEn.slice(8,10);wk[Math.min(4,Math.floor((d-1)/7))]++}const wmax=Math.max(1,...wk);return h("div",{class:"weeks"},wk.map((v,i)=>i===4&&last<=28?null:h("div",{class:"w"},h("b",null,v),h("i",{style:"height:"+(v/wmax*80)+"px"}),h("span",null,"Sem "+(i+1)))))})())),
+    h("div",{class:"section"},h("h2",null,"Ingreso estimado"),h("div",{class:"panel"},ingT,h("p",{class:"note"},"Supuestos: el bono de físicos cuenta los autos que entraron a la automotora este mes. Una venta tuya de un auto que tú consignaste suma ambas comisiones. Confírmalo con la automotora."))),
+    descart.length?h("div",{class:"section"},h("h2",null,"Motivos de descarte"),h("div",{class:"panel"},h("div",{class:"list"},Object.entries(motivos).sort((a,b)=>b[1]-a[1]).map(([k,v])=>h("div",{class:"row"},h("span",{class:"chip"},v),h("span",null,k)))))):null
+  ];
+}
+
+function vVentas(){
+  const m=mesSel();
+  const f=h("form",{class:"panel",onsubmit:async e=>{e.preventDefault();if(!db)return;const fd=new FormData(e.target);const v={fecha:fd.get("fecha"),auto:String(fd.get("auto")).trim(),cliente:String(fd.get("cliente")).trim(),partePago:fd.get("pp")==="on"};if(!v.fecha||!v.auto){toast("Indica la fecha y el auto");return}try{await db.collection("ventas").add(v);e.target.reset();e.target.fecha.value=todayISO();toast("Venta registrada")}catch(err){toast("No se pudo guardar. Intenta de nuevo.")}}},
+    h("h3",null,"Registrar venta de un auto no consignado por ti"),
+    h("div",{class:"grid3",style:"margin-top:10px"},h("label",null,"Fecha",h("input",{id:"vfecha",name:"fecha",type:"date",value:todayISO()})),h("label",null,"Auto",h("input",{id:"vauto",name:"auto",placeholder:"Ej: Kia Rio 2019"})),h("label",null,"Cliente",h("input",{id:"vcli",name:"cliente"}))),
+    h("div",{class:"row",style:"margin-top:10px;justify-content:space-between"},h("label",{class:"check"},h("input",{id:"vpp",name:"pp",type:"checkbox"}),"Dejó auto en parte de pago"),h("button",{class:"btn primary",type:"submit"},"Guardar venta")),
+    h("p",{class:"note"},"Si vendes un auto que tú consignaste, márcalo en su ficha como vendido por ti; no lo registres aquí."));
+  const lst=ventas.filter(v=>inMes(v.fecha,m)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  const fromLeads=leads.filter(l=>inMes(l.vendidoEn,m)&&l.vendidoPor==="yo");
+  return[h("div",{class:"section"},f),h("div",{class:"section"},h("h2",null,"Tus ventas del mes ("+(lst.length+fromLeads.length)+")"),
+    (lst.length||fromLeads.length)?h("div",{class:"list"},
+      fromLeads.map(l=>h("div",{class:"panel row"},h("span",{class:"chip s6"},"Consignado tuyo"),h("b",null,carTxt(l)),h("span",{class:"note"},fmtD(l.vendidoEn)+(l.partePago?" · parte de pago":"")))),
+      lst.map(v=>{let armed=false;const b=h("button",{class:"btn small danger",style:"margin-left:auto",onclick:async()=>{if(!armed){armed=true;b.textContent="Confirmar eliminar";return}try{await db.doc("ventas/"+v.id).delete();toast("Venta eliminada")}catch(err){toast("No se pudo eliminar")}}},"Eliminar");return h("div",{class:"panel row"},h("b",null,v.auto),h("span",{class:"note"},fmtD(v.fecha)+(v.cliente?" · "+v.cliente:"")+(v.partePago?" · parte de pago":"")),b)})
+    ):h("div",{class:"note"},"Aún no registras ventas este mes."))];
+}
+
+function vAjustes(){
+  const fields=[["base","Sueldo base"],["meta","Meta de consignados al mes"],["metaDiaria","Meta diaria de contactos nuevos"],["minFisicos","Mínimo de físicos para el bono"],["bonoFisico","Bono por auto físico"],["comConsVendido","Comisión: consignado tuyo vendido"],["comVentaPropia","Comisión: venta propia"],["extraPartePago","Extra por parte de pago"],["extraTaller","Extra por llegada a taller"],["anioMin","Año mínimo sugerido"],["kmMax","Kilometraje máximo sugerido"],["diasEstancado","Días para marcar sin cambios"],["diasStock","Días en stock para revisar precio"]];
+  const f=h("form",{class:"panel",onsubmit:async e=>{e.preventDefault();const o={};for(const[k]of fields)o[k]=Number(e.target["p_"+k].value)||0;try{await db.doc("config/params").set(o);toast("Ajustes guardados")}catch(err){toast("No se pudo guardar")}}},
+    h("div",{class:"grid2"},fields.map(([k,l])=>h("label",null,l,h("input",{id:"p_"+k,name:"p_"+k,type:"number",inputmode:"numeric",value:params[k]})))),
+    h("div",{class:"row",style:"margin-top:12px"},h("button",{class:"btn primary",type:"submit"},"Guardar ajustes")));
+  return[h("div",{class:"section"},h("h2",null,"Condiciones del cargo"),h("p",{class:"note"},"Cambia estos valores si la automotora modifica sueldo, comisiones o metas. Todo el panel se recalcula."),f),
+    h("div",{class:"section"},h("h2",null,"Respaldo"),h("div",{class:"row"},h("button",{class:"btn",onclick:exportCSV},"Descargar contactos (CSV)")))];
+}
+
+async function exportCSV(){
+  const d=await claude.use("downloads");if(!d){toast("La descarga no está disponible aquí");return}
+  const cols=["creado","canal","nombre","telefono","marca","modelo","anio","km","precio","estado","proxAccion","proxFecha","consignadoEn","fisicoEn","tallerEn","vendidoEn","vendidoPor","precioVenta","partePago","motivo","notas"];
+  const esc=v=>{v=v==null?"":String(v);return/[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const csv="﻿"+cols.concat("llamadas").join(";")+"\n"+leads.map(l=>cols.map(c=>esc(l[c])).concat((l.intentos||[]).length).join(";")).join("\n");
+  try{await d.save({filename:"consignacion-"+todayISO()+".csv",data:csv})}catch(e){}
+}
+
+function render(){
+  renderKpis();
+  for(const b of document.querySelectorAll("#tabs button"))b.setAttribute("aria-selected",String(b.dataset.v===view));
+  const ae=document.activeElement,keep=ae&&$("#view").contains(ae)?ae:null;let ss=null,se=null;
+  if(keep){try{ss=keep.selectionStart;se=keep.selectionEnd}catch(e){}}
+  const v=view==="hoy"?vHoy():view==="contactos"?vContactos():view==="stats"?vStats():view==="ventas"?vVentas():vAjustes();
+  $("#view").replaceChildren(...v.filter(Boolean));
+  if(keep){const el=document.contains(keep)?keep:(keep.id?document.getElementById(keep.id):null);if(el){el.focus();try{if(ss!=null)el.setSelectionRange(ss,se)}catch(e){}}}
+  if(qTel.value)checkDup();
+  $("#fab").hidden=!canWrite;
+}
+
+async function setStage(l,estado){
+  if(!db)return;const o={...l};delete o.id;const old=o.estado;o.estado=estado;applyStageDates(o,old);
+  try{await db.doc("leads/"+l.id).set(o);toast((o.nombre||"Contacto")+" → "+STAGES[SI[estado]][1])}catch(e){toast("No se pudo guardar")}
+}
+
+function openLead(l){
+  const isNew=!l,t=todayISO();
+  const d=l?{...l}:{creado:t,estado:"contactado",canal:qcCanal,historial:[{e:"contactado",t}]};
+  let estado=d.estado;
+  const close=()=>{$("#sheetRoot").replaceChildren();document.removeEventListener("keydown",esc)};
+  const esc=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",esc);
+  const inp=(k,label,attrs)=>h("label",null,label,h("input",{id:"f_"+k,name:k,value:d[k]??"",...attrs}));
+  const stageBtns=h("div",{class:"stages"}),extra=h("div",{class:"section",style:"margin:0"});
+  function drawStages(){stageBtns.replaceChildren(...STAGES.map(s=>h("button",{type:"button","aria-pressed":String(estado===s[0]),onclick:()=>{estado=s[0];drawStages()}},s[1])));
+    const i=SI[estado];
+    extra.replaceChildren(
+      i===7?h("label",null,"Motivo de descarte",h("input",{id:"f_motivo",name:"motivo",value:d.motivo||"",placeholder:"Ej: precio muy alto, ya lo vendió, auto en mal estado"})):null,
+      i===6?h("div",{class:"grid2"},
+        h("label",null,"¿Quién lo vendió?",(()=>{const s=h("select",{id:"f_vendidoPor",name:"vendidoPor"},h("option",{value:"otro"},"Otro vendedor"),h("option",{value:"yo"},"Yo"));s.value=d.vendidoPor||"otro";return s})()),
+        inp("precioVenta","Precio de venta",{inputmode:"numeric"}),
+        h("label",{class:"check"},h("input",{id:"f_partePago",name:"partePago",type:"checkbox",checked:!!d.partePago}),"Dejó auto en parte de pago")):null)}
+  drawStages();
+  const tel=(d.telefono||"").replace(/\D/g,"");
+  const wa=tel.length>=8?"https://wa.me/"+(tel.length===9?"56"+tel:tel.length===8?"569"+tel:tel):null;
+  const cs=h("select",{id:"f_canal",name:"canal"},h("option",{value:""},"Elige canal"),CANALES.map(c=>h("option",{value:c},c)));cs.value=d.canal||"";
+  const form=h("form",{class:"section",style:"margin:0",onsubmit:async e=>{e.preventDefault();if(!db)return;
+    const fd=new FormData(form),o={...d};delete o.id;
+    for(const k of["nombre","telefono","canal","marca","modelo","anio","km","precio","precioVenta","proxAccion","proxFecha","notas","motivo","vendidoPor","creado","consignadoEn","fisicoEn","tallerEn","vendidoEn"])if(fd.has(k))o[k]=String(fd.get(k)).trim();
+    for(const k of["anio","km","precio","precioVenta"])if(o[k]!=null)o[k]=o[k]?Number(String(o[k]).replace(/\D/g,"")):"";
+    if(SI[estado]===6)o.partePago=fd.get("partePago")==="on";
+    const tc=fd.get("taller")==="on";if(tc&&!o.tallerEn)o.tallerEn=t;if(!tc)o.tallerEn="";
+    const old=d.estado;o.estado=estado;applyStageDates(o,isNew?estado:old);
+    if(!o.nombre&&!o.telefono){toast("Agrega al menos el nombre o el teléfono");return}
+    try{if(isNew)await db.collection("leads").add(o);else await db.doc("leads/"+l.id).set(o);close();toast(isNew?"Contacto agregado":"Cambios guardados")}catch(err){toast(err&&err.code==="quota_exceeded"?"La base de datos está llena":"No se pudo guardar")}
+  }},
+    h("div",{class:"grid2"},inp("nombre","Nombre del dueño",{autocomplete:"off"}),inp("telefono","Teléfono",{inputmode:"tel",placeholder:"9 1234 5678"})),
+    h("label",null,"Canal",cs),
+    h("div",{class:"grid3"},inp("marca","Marca"),inp("modelo","Modelo"),inp("anio","Año",{inputmode:"numeric"}),inp("km","Kilometraje",{inputmode:"numeric"}),inp("precio","Precio pedido",{inputmode:"numeric"})),
+    h("div",{class:"eyebrow"},"Etapa"),stageBtns,extra,
+    h("div",{class:"grid2"},inp("proxAccion","Próxima acción",{placeholder:"Ej: llamar para agendar visita"}),inp("proxFecha","Fecha próxima acción",{type:"date"})),
+    h("label",{class:"check"},h("input",{id:"f_taller",name:"taller",type:"checkbox",checked:!!d.tallerEn}),"Llegó a taller para evaluación"),
+    h("label",null,"Notas",h("textarea",{id:"f_notas",name:"notas",rows:"3"},d.notas||"")),
+    h("details",null,h("summary",{class:"eyebrow",style:"cursor:pointer"},"Fechas (se llenan solas al cambiar de etapa)"),
+      h("div",{class:"grid2",style:"margin-top:10px"},inp("creado","Primer contacto",{type:"date"}),inp("consignadoEn","Consignado",{type:"date"}),inp("fisicoEn","Llegó a la automotora",{type:"date"}),inp("vendidoEn","Vendido",{type:"date"}))),
+    !isNew?(()=>{const ev=[...(d.historial||[]).map(x=>({t:x.t,s:"Etapa: "+((STAGES[SI[x.e]]||[0,x.e])[1])})),...(d.intentos||[]).map(x=>({t:x.t,s:"Llamada: "+(RL[x.r]||x.r)}))].sort((a,b)=>a.t.localeCompare(b.t));
+      return ev.length?h("div",{class:"hist"},h("div",{class:"eyebrow"},"Historial"),ev.map(x=>h("span",null,fmtD(x.t)+(x.t.length>10?" "+x.t.slice(11,16):"")+" · "+x.s))):null})():null,
+    h("div",{class:"row",style:"justify-content:space-between"},
+      !isNew?delBtn():h("span"),
+      h("div",{class:"row"},h("button",{type:"button",class:"btn",onclick:close},"Cancelar"),h("button",{type:"submit",class:"btn primary"},isNew?"Agregar contacto":"Guardar cambios"))));
+  function delBtn(){let armed=false;const b=h("button",{type:"button",class:"btn danger",onclick:async()=>{if(!armed){armed=true;b.textContent="Confirmar: eliminar "+(d.nombre||"contacto");return}try{await db.doc("leads/"+l.id).delete();close();toast("Contacto eliminado")}catch(e){toast("No se pudo eliminar")}}},"Eliminar");return b}
+  const callBox=!isNew?h("div",{class:"panel quick",style:"gap:10px"},
+    h("h3",null,"Registrar llamada"),
+    wa?h("div",{class:"row"},h("a",{class:"btn small",href:wa,target:"_blank",rel:"noopener"},"Abrir WhatsApp"),h("span",{class:"num",style:"user-select:all"},d.telefono),h("button",{type:"button",class:"btn small",onclick:()=>{navigator.clipboard.writeText(d.telefono).then(()=>toast("Teléfono copiado"),()=>toast(d.telefono))}},"Copiar")):null,
+    resultsUI("sh",async(res,fecha)=>{const cur=leads.find(x=>x.id===l.id)||l;const o={...cur};delete o.id;applyCall(o,res,fecha,"");try{await db.doc("leads/"+l.id).set(o);close();toast((o.nombre||"Contacto")+" · "+res.l+(o.proxFecha?" · próxima: "+fmtD(o.proxFecha):""))}catch(e){toast("No se pudo guardar")}}).el):null;
+  const sheet=h("div",{class:"sheet",role:"dialog","aria-modal":"true","aria-label":isNew?"Nuevo contacto":"Ficha del contacto"},
+    h("header",null,h("div",null,h("div",{class:"eyebrow"},isNew?"Nuevo contacto":days(d.creado,t)+" días desde el primer contacto"),h("h2",null,isNew?"Agregar dueño":(d.nombre||d.telefono||"Contacto"))),h("button",{class:"btn small",onclick:close,"aria-label":"Cerrar"},"Cerrar")),
+    callBox,form);
+  const ov=h("div",{class:"overlay",onclick:e=>{if(e.target===ov)close()}},sheet);
+  $("#sheetRoot").replaceChildren(ov);
+  setTimeout(()=>{const f=$("#f_nombre");if(f&&isNew)f.focus()},50);
+}
+
+// init
+$("#mes").value=todayISO().slice(0,7);
+$("#mes").addEventListener("change",render);
+for(const b of document.querySelectorAll("#tabs button"))b.addEventListener("click",()=>{view=b.dataset.v;try{localStorage.setItem("cons_view",view)}catch(e){}render()});
+try{const v=localStorage.getItem("cons_view");if(v)view=v}catch(e){}
+$("#fab").addEventListener("click",()=>openLead(null));
+render();
+
+(async()=>{
+  const st=$("#status");
+  const timer=setTimeout(()=>{st.textContent="No se pudo conectar con tus datos todavía. Revisa tu conexión; se cargarán solos.";st.hidden=false},10000);
+  db=await claude.use("db");
+  if(!db){clearTimeout(timer);canWrite=false;st.textContent="No se pudo iniciar la conexión con tus datos. Recarga la página.";st.hidden=false;render();return}
+  const user=await claude.use("user");
+  if(user){try{const ok=await user.can("data.write");if(ok===false)canWrite=false}catch(e){}}
+  const done=s=>{if(!s.metadata.fromCache){clearTimeout(timer);st.hidden=true}};
+  const err=e=>{clearTimeout(timer);st.textContent="Se perdió la conexión con tus datos. Recarga la página.";st.hidden=false};
+  db.collection("leads").onSnapshot(s=>{leads=s.docs.map(x=>({id:x.id,...x.data()})).filter(l=>SI[l.estado]!=null);done(s);render()},err);
+  db.collection("ventas").onSnapshot(s=>{ventas=s.docs.map(x=>({id:x.id,...x.data()}));render()},err);
+  db.doc("config/params").onSnapshot(s=>{params={...DEF,...(s.exists?s.data():{})};render()},err);
+})();
+})();
+</script>
+
+</body>
+</html>
